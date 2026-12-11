@@ -40,6 +40,7 @@
         (log/capture-logs
           (sut/handle-event {:data {:message {:name "spaces/ENG/messages/1"}}})
           (should= "gchat-spaces-eng" (:session-key @dispatched))
+          (should= true (:names-speakers @dispatched))
           (should (some #(= :gchat/message-routed (:event %)) @log/captured-logs))))))
 
   (it "names a sender without a directory name or email by Google user id alone"

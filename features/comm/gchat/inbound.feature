@@ -810,7 +810,6 @@ Feature: Google Chat inbound gate
   # shows the text to the crew as Chat wrote it, with no label of its own in
   # front, while the stored message still records the sender.
 
-  @wip
   Scenario: a mention's stored message says who sent it, and the crew reads Chat's own line
     Given the following model responses are queued:
       | model | type | content |
@@ -823,7 +822,6 @@ Feature: Google Chat inbound gate
       | key                  | value                                                                                                                     |
       | messages[-1].content | #"(?s)^<<ISAAC_TRUSTED>>.*<</ISAAC_TRUSTED>>\[thread:T1\] ada@marigold\.example: @Isaac can you look at the deploy\?$" |
 
-  @wip
   Scenario: a mention after other chatter still opens with the chat context header
     Given the Chat API returns message "spaces/ENG/messages/60":
       | sender.email | ada@marigold.example  |

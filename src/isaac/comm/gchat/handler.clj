@@ -254,6 +254,7 @@
                                          (if (seq lines) (str input "\n" (str/join "\n" lines)) input))
                           :origin      (origin decision)
                           :from        (sender-handle decision)
+                          :names-speakers true
                           :coalesce-key (:thread decision)
                           :crew        (:crew decision)
                           :config      (full-config)

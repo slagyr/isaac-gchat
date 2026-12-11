@@ -94,7 +94,13 @@ The `:id` is Google's global user id, not a tenant-specific or comm-slot id;
 `:comm` is the comm type `:gchat`. When known, `:name` carries the display
 name and `:email` carries the resolved address; absent values are omitted.
 A Chat sender is always authenticated because Google vouches for the sender.
-The rendered message and session `:origin` retain their existing format.
+Chat names its own speakers: each rendered line includes a thread marker
+and the speaker, and a context block can contain lines from several people.
+Every dispatched turn sets `:names-speakers true` beside `:from`, so Agent
+preserves Chat's framing rather than prepending one sender's name to the
+whole message (including its context header). Agent still stores the
+verified `:from` handle with the message for attribution and replay. The
+rendered message and session `:origin` retain their existing format.
 
 A mention is detected by a Chat `@`-annotation naming the account's own
 `users/<id>` (or, before that id is known, by asking Google who the
