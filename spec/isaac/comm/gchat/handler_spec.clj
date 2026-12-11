@@ -8,6 +8,7 @@
     [isaac.foundation.nexus :as nexus]
     [isaac.comm.gchat.handler :as sut]
     [isaac.comm.gchat.lookup :as lookup]
+    [isaac.comm.gchat.transcript :as transcript]
     [isaac.foundation.logger :as log]
     [speclj.core :refer :all]))
 
@@ -85,6 +86,40 @@
           (should= "[thread:T1] ada@marigold.example: @Isaac can you look at the deploy?"
                    (:input @dispatched))
           (should= (guidance/text :thread false) (:guidance @dispatched))))))
+
+  (it "names the triggering and heard speakers through Agent's identifier"
+    (let [dispatched (atom nil)
+          heard      (-> mention-msg
+                         (assoc :sender {:name "users/ada" :email "ada@marigold.example"})
+                         (assoc :text "the deploy is stuck" :annotations nil))
+          current    (-> mention-msg
+                         (assoc :sender {:name "users/grace" :email "grace@marigold.example"})
+                         (assoc :text "@Isaac can you look?"))
+          slice      (assoc-in cfg [:comms :gchat :gchat/allow-from]
+                               ["ada@marigold.example" "grace@marigold.example"])
+          seen       (atom [])]
+      (with-redefs [sut/-load-cfg         (fn [] (get-in slice [:comms :gchat]))
+                    lookup/space-info     (fn [_ _ _] {})
+                    chat-api/get-message! (fn [name] (if (= name "heard") heard current))
+                    transcript/since-reply (fn [_] [(transcript/entry {:sender "ada@marigold.example"
+                                                                          :identity {:user "users/ada" :email "ada@marigold.example"}
+                                                                          :thread "spaces/ENG/threads/T1"
+                                                                          :text "the deploy is stuck"})])
+                    api/identify          (fn [handle]
+                                            (swap! seen conj handle)
+                                            (if (= "users/ada" (:id handle))
+                                              {:kind :contact :name "Ada Lovelace" :id "ada"}
+                                              handle))
+                    api/get-session       (fn [_] nil)
+                    api/create-session!   (fn [id _] {:name id})
+                    api/dispatch!         (fn [req] (reset! dispatched req))]
+        (log/capture-logs
+          (sut/handle-event {:data {:message {:name "heard"}}})
+          (sut/handle-event {:data {:message {:name "current"}}})
+          (should-contain "[thread:T1] Ada Lovelace: the deploy is stuck" (:input @dispatched))
+          (should-contain "[thread:T1] grace@marigold.example: @Isaac can you look?" (:input @dispatched))
+          (should (some #(= {:kind :handle :comm :gchat :id "users/ada"
+                            :email "ada@marigold.example"} %) @seen))))))
 
   (it "does not dispatch when the gate drops"
     (let [dispatched (atom false)]

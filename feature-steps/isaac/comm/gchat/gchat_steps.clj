@@ -41,6 +41,7 @@
     (alter-var-root #'discovery/*foundation-index-override* (constantly nil))
     (restore-chat-http!)
     (gchat-lookup/forget!)
+    (g/dissoc! :gchat-speaker-identifier)
     (g/dissoc! :gchat-comm)
     (g/dissoc! :gchat-http-stub)
     (g/dissoc! :gchat-attachments)
@@ -125,7 +126,11 @@
   (alter-var-root #'discovery/*foundation-index-override*
                   (fn [prev]
                     (merge (or prev (discovery/builtin-index))
-                           (gchat-module-index))))
+                           (gchat-module-index)
+                           (when (g/get :gchat-speaker-identifier)
+                             {:isaac.gchat.speakers-test
+                              {:manifest {:isaac.agent/identifiers
+                                          {:speakers {:factory 'isaac.comm.gchat.gchat-steps/known-gchat-speaker}}}}}))))
   (when-let [root (root-dir)]
     (with-feature-fs
       (fn []
@@ -496,6 +501,15 @@
       (with-chat-stubs
         (fn []
           (comm/send! comm record))))))
+
+(defn known-gchat-speaker [handle]
+  (get (g/get :gchat-speaker-identifier) (:id handle)))
+
+(defn known-gchat-party [user name]
+  (g/update! :gchat-speaker-identifier (fnil assoc {}) user {:kind :contact :id user :name name}))
+
+(defgiven #"the party behind gchat handle \"([^\"]+)\" is known as \"([^\"]+)\""
+  isaac.comm.gchat.gchat-steps/known-gchat-party)
 
 (defgiven #"the Chat API returns message \"([^\"]+)\":"
   isaac.comm.gchat.gchat-steps/chat-api-returns)

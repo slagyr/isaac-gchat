@@ -1,5 +1,6 @@
 (ns isaac.comm.gchat.tools-spec
   (:require
+    [isaac.agent.api :as api]
     [isaac.comm.gchat :as gchat]
     [isaac.comm.gchat.chat-api :as chat-api]
     [isaac.comm.gchat.tools :as sut]
@@ -48,6 +49,15 @@
           (should= ["first" "second"] (mapv :text (:messages result)))
           (should= "Hieronymus Finch <hieronymus@marigold.example>" (:sender (first (:messages result))))
           (should= false (:more? result)))))
+
+    (it "names history speakers through Agent's identifier"
+      (with-redefs [chat-api/list-messages! (fn [_ _ _] {:messages [{:sender {:name "users/118" :displayName "Hieronymus Finch"}}]})
+                    people/fetch! (fn [_] {:emailAddresses [{:value "hieronymus@marigold.example"}]})
+                    api/identify (fn [handle] (should= {:kind :handle :comm :gchat :id "users/118"
+                                                         :email "hieronymus@marigold.example"
+                                                         :name "Hieronymus Finch"} handle)
+                                   {:kind :contact :id "118" :name "H. Finch"})]
+        (should= "H. Finch" (get-in (sut/history {:space "spaces/ENG"}) [:result :messages 0 :sender]))))
 
     (it "passes a thread and a since through to Chat's filter"
       (let [seen (atom nil)]

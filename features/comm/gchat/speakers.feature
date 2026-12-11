@@ -32,7 +32,6 @@ Feature: Google Chat names each speaker through Agent's lookup
       | model | type | content |
       | echo  | text | On it.  |
 
-  @wip
   Scenario: a speaker an identifier knows is shown by that name, and others as Google reports them
     Given the party behind gchat handle "users/ada" is known as "Ada Lovelace"
     When Google Chat delivers a message event for "spaces/ENG/messages/1"
@@ -42,7 +41,6 @@ Feature: Google Chat names each speaker through Agent's lookup
       | message | user         | #"(?s).*\[thread:T1\] Ada Lovelace: the deploy is stuck.*\[thread:T1\] grace@marigold\.example: @Isaac can you look\?" |
       | message | assistant    | On it.                                                                                                                  |
 
-  @wip
   Scenario: the message that starts the turn is named the same way
     Given the party behind gchat handle "users/grace" is known as "Grace Hopper"
     When Google Chat delivers a message event for "spaces/ENG/messages/2"

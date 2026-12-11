@@ -86,6 +86,7 @@
   [decision]
   (cond-> {:sender (:sender decision)
            :text   (:text decision)}
+    (:identity decision) (assoc :identity (:identity decision))
     (:thread decision) (assoc :thread (:thread decision))
     (:at decision)     (assoc :at (:at decision))
     (:self? decision)  (assoc :self? true)))

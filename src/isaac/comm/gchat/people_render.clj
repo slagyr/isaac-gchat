@@ -1,16 +1,22 @@
 (ns isaac.comm.gchat.people-render
-  "How a Chat message's sender reads in a tool result or a context line.
-   Chat gives a human sender users/<id> + displayName and never an email, so
-   this is where the People API resolve is asked for one (isaac-jqk2)."
+  "Name a Chat sender with Agent's identifier, falling back to Google's name."
   (:require
+    [isaac.agent.api :as api]
     [isaac.google.people :as people]))
 
 (defn sender-label
-  "\"Hieronymus Finch <hieronymus@marigold.example>\", degrading to whatever Chat gave."
+  "Render a sender from a Chat message or gate identity; unknown handles retain Google's label."
   [message]
   (let [sender (:sender message)
-        user   (:name sender)
-        shown  (:displayName sender)
-        entry  (or (try (people/resolve user {:display-name shown}) (catch Exception _ nil))
-                   {:user user :display-name shown})]
-    (people/render entry)))
+        user   (or (:name sender) (:user sender))
+        shown  (or (:displayName sender) (:display-name sender))
+        entry  (or (when (and user (not (:email sender)))
+                     (try (people/resolve user {:display-name shown}) (catch Exception _ nil)))
+                   {:user user :display-name shown :email (:email sender)})
+        handle (cond-> {:kind :handle :comm :gchat :id user}
+                 (:email entry)        (assoc :email (:email entry))
+                 (:display-name entry) (assoc :name (:display-name entry)))
+        party  (api/identify handle)]
+    (if (= :contact (:kind party))
+      (or (:name party) (:id party))
+      (people/render entry))))

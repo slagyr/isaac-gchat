@@ -10,6 +10,7 @@
     [isaac.comm.gchat.guidance :as guidance]
     [isaac.comm.gchat.inbound-attachment :as inbound-attachment]
     [isaac.comm.gchat.lookup :as lookup]
+    [isaac.comm.gchat.people-render :as render]
     [isaac.comm.gchat.reply-placement :as placement]
     [isaac.comm.gchat.self :as self]
     [isaac.comm.gchat.transcript :as transcript]
@@ -220,6 +221,11 @@
 
 (def CONTEXT-END "[End chat context]")
 
+(defn- named-speaker [entry]
+  (if (or (:self? entry) (nil? (:identity entry)))
+    entry
+    (assoc entry :sender (render/sender-label {:sender (:identity entry)}))))
+
 (defn- framed-input
   "The turn's input: what the space said since Isaac last spoke, framed as
    history, then the message that named him. Unframed history in the user
@@ -227,13 +233,13 @@
    line — history and current alike — carries its thread marker, so Isaac can
    group them by thread (isaac-acou)."
   [decision]
-  (let [current (canon/rendered-line decision)
+  (let [current (canon/rendered-line (named-speaker decision))
         history (transcript/since-reply (:space decision))]
     (if (empty? history)
       current
       (str/join "\n"
                 (concat [CONTEXT-PREAMBLE CONTEXT-CONTRACT ""]
-                        (map canon/rendered-line history)
+                        (map (comp canon/rendered-line named-speaker) history)
                         ["" CONTEXT-END "" current])))))
 
 (defn- attachment-lines [cwd decision]
