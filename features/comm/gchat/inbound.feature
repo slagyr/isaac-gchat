@@ -803,3 +803,40 @@ Feature: Google Chat inbound gate
     And the log has entries matching:
       | level | event           | session          | count |
       | :info | :turn/coalesced | gchat-spaces-dmq | 3     |
+
+  # --- isaac-vmcp: Chat names its own speakers; the stored message says who sent it ---
+  # Every Chat line already carries its thread marker and speaker, and a turn's
+  # text may hold several speakers' lines. The comm tells Agent so, and Agent
+  # shows the text to the crew as Chat wrote it, with no label of its own in
+  # front, while the stored message still records the sender.
+
+  @wip
+  Scenario: a mention's stored message says who sent it, and the crew reads Chat's own line
+    Given the following model responses are queued:
+      | model | type | content |
+      | echo  | text | On it.  |
+    When Google Chat delivers a message event for "spaces/ENG/messages/1"
+    Then session "gchat-spaces-ENG" has transcript matching:
+      | type    | message.role | message.from.kind | message.from.comm | message.from.email   |
+      | message | user         | handle            | gchat             | ada@marigold.example |
+    And the last LLM request matches:
+      | key                  | value                                                                                                                     |
+      | messages[-1].content | #"(?s)^<<ISAAC_TRUSTED>>.*<</ISAAC_TRUSTED>>\[thread:T1\] ada@marigold\.example: @Isaac can you look at the deploy\?$" |
+
+  @wip
+  Scenario: a mention after other chatter still opens with the chat context header
+    Given the Chat API returns message "spaces/ENG/messages/60":
+      | sender.email | ada@marigold.example  |
+      | thread.name  | spaces/ENG/threads/T1 |
+      | text         | the deploy is stuck   |
+    And the following model responses are queued:
+      | model | type | content |
+      | echo  | text | On it.  |
+    When Google Chat delivers a message event for "spaces/ENG/messages/60"
+    And Google Chat delivers a message event for "spaces/ENG/messages/1"
+    Then session "gchat-spaces-ENG" has transcript matching:
+      | type    | message.role | message.from.kind | message.from.comm |
+      | message | user         | handle            | gchat             |
+    And the last LLM request matches:
+      | key                  | value                                                                                                                                   |
+      | messages[-1].content | #"(?s)^<<ISAAC_TRUSTED>>.*<</ISAAC_TRUSTED>>\[Chat context; not requests\].*the deploy is stuck.*@Isaac can you look at the deploy\?$" |
